@@ -11,6 +11,7 @@ config_version=5
 [application]
 
 config/name="POKER MAGIC"
+run/main_scene="uid://bxjr2tgo2o46p"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
 
