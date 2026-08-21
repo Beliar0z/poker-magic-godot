@@ -13,20 +13,19 @@ enum GameState {
 }
 
 var current_state: GameState = GameState.INIT_ROUND
-
+var pots: Array = []
 var players: Array = []
-var main_pot: int = 0
 var community_cards: Array = []
 var highest_bet: int = 0 
 var min_raise : int =ANTE_FEE
 var current_turn_index: int = 0
+
 # Biến móc nối trực tiếp đến Node DeckManager để mượn hàm rút bài
 @onready var deck_manager = $"../DeckManager"
 @onready var hand_evaluator = $"../HandEvaluator"
 
 
 func _ready():
-	hand_evaluator.game_manager = self
 	setup_players(4)
 	print("=== BẮT ĐẦU VÁN POKER MAGIC ===")
 	change_state(GameState.INIT_ROUND)
@@ -34,12 +33,23 @@ func _ready():
 func setup_players(num_players: int):
 	players.clear()
 	for i in range(num_players):
+		var is_me = false
+		if i == 0:
+			is_me = true # Chốt luôn thằng ID 1 (Thằng đầu tiên) là ÔNG!
+			
 		var player = {
 			"id": i + 1,
-			"points": STARTING_POINTS,
+			"points": 10000, # Thay bằng STARTING_POINTS của ông
+			"hand": [],
+			"hand_type": "",
+			"hand_detail": "",
+			"power_score": 0,
 			"is_folded": false,
 			"is_bankrupt": false,
-			"hand": [] # Thêm mảng trống để chứa 2 lá bài tẩy
+			"round_bet": 0,
+			"total_invested": 0,
+			"is_silenced_next_round": false,
+			"is_human": is_me  # <--- THÊM DÒNG NÀY ĐỂ NHẬN DIỆN
 		}
 		players.append(player)
 
@@ -54,7 +64,7 @@ func change_state(new_state: GameState):
 			
 		GameState.PRE_FLOP:
 			print("\n--- STATE: PRE-FLOP ---")
-			print("Tổng tiền Main Pot hiện tại: ", main_pot)
+			print("Tổng tiền Main Pot hiện tại: ", get_total_pot())
 			deal_hole_cards()
 			print(">> Bắt đầu vòng cược 1.")
 			start_betting_round()
@@ -86,7 +96,7 @@ func change_state(new_state: GameState):
 		GameState.SHOWDOWN:
 			print("--State:Showdown-- ")
 			print("Open Card!!!")
-			hand_evaluator.evaluate_showdown()
+			find_winner()
 #Thuật toán xử lý vòng cược:
 func start_betting_round():
 	print("\n Bắt đầu cược")
@@ -99,17 +109,35 @@ func start_betting_round():
 	ask_next_player()
 	
 func ask_next_player():
-	var p =players[current_turn_index]
-	#Skip qua ai het point hoac fold 
-	if p.is_folded or p.is_bankrupt:
+	var current_player = players[current_turn_index]
+	
+	# Bỏ qua mấy khứa đã Fold hoặc hết tiền
+	if current_player.is_folded or current_player.is_bankrupt:
 		next_turn()
 		return
-	print("Đến lượt người chơi [",p.id,"]")
-	print("Số tiền cần call để theo : ",highest_bet - p.round_bet)
-	print("Số tiền tối thiểu để Raise :",min_raise)
+		
+	print("\n--> Player [", current_player.id, "] Turn")
 	
-	process_player_action(p.id,"Call",highest_bet - p.round_bet)
+	# CHIA ĐÔI NGẢ ĐƯỜNG Ở ĐÂY:
+	if current_player.is_human:
+		print("Your Turn")
+		# RETURN luôn! Cắt đứt luồng chạy. Game sẽ đứng im ở đây cho đến khi ông click nút trên màn hình.
+		return 
+	else:
+		print("... Bot đang suy nghĩ ...")
+		# Tạm thời cứ cho bọn Bot tự động Check hoặc Call để test
+		bot_auto_play(current_player) 
 
+# Tạo một hàm giả lập độ ngu của Bot để game vẫn chạy được
+func bot_auto_play(bot):
+	# Bot auto CALL cho nhanh (ông có thể sửa lệnh này thành "FOLD" hay "RAISE" tùy ý)
+	var amount_to_call = highest_bet - bot.round_bet
+	process_player_action(bot.id, "CALL", amount_to_call)
+func get_total_pot() -> int:
+	var total = 0
+	for p in players:
+		total += p.total_invested
+	return total
 func process_player_action(player_id: int, action: String, amount: int = 0):
 	# (Hàm này sau này sẽ nhận tín hiệu từ các nút bấm UI)
 	var p = players[player_id - 1]
@@ -126,10 +154,9 @@ func process_player_action(player_id: int, action: String, amount: int = 0):
 			print("- Lỗi: Không thể CHECK lúc này! Bạn phải CALL thêm ", highest_bet - p.round_bet, " điểm để theo.")
 			return # Không hợp lệ, bắt nhập lại hành động
 	elif action == "CALL":
-		# Trừ tiền người chơi và cộng vào Pot
 		p.points -= amount
 		p.round_bet += amount
-		main_pot += amount
+		p.total_invested += amount
 		print("- Người chơi [", p.id, "] CALL ", amount, " điểm.")
 		
 	elif action == "RAISE":
@@ -137,7 +164,7 @@ func process_player_action(player_id: int, action: String, amount: int = 0):
 		if amount >= min_raise:
 			p.points -= (highest_bet - p.round_bet + amount)
 			p.round_bet += (highest_bet - p.round_bet + amount)
-			main_pot += (highest_bet - p.round_bet + amount)
+			p.total_invested += (highest_bet - p.round_bet + amount)
 			
 			# Cập nhật lại đỉnh cược và mức chặn đáy mới
 			highest_bet = p.round_bet
@@ -185,21 +212,22 @@ func check_betting_round_over() -> bool:
 # Thuật toán thu Tiền Sàn (Đã fix logic All-in)
 func collect_ante():
 	print("Bắt đầu thu Tiền Sàn (Ante)...")
-	main_pot = 0
 	
 	for p in players:
 		if not p.is_bankrupt:
 			# Reset trạng thái trước khi vào ván mới
 			p.is_folded = false
-			p.hand.clear() 
+			p.hand.clear()
+			p.total_invested = 0  # <--- Khởi tạo lại sổ nợ đầu ván
+			p.round_bet = 0       # <--- Khởi tạo lại tiền cược vòng
 			
 			if p.points >= ANTE_FEE:
 				p.points -= ANTE_FEE
-				main_pot += ANTE_FEE
+				p.total_invested += ANTE_FEE  # <--- Ghi nợ tiền thuế
 				print("- Người chơi [", p.id, "] nộp đủ sàn. Dư: ", p.points)
 			elif p.points > 0:
+				p.total_invested += p.points  # <--- Ghi nợ tiền khô máu All-in
 				print("- Người chơi [", p.id, "] khô máu! All-in nốt ", p.points, " điểm.")
-				main_pot += p.points
 				p.points = 0
 			else:
 				print("- Người chơi [", p.id, "] đã cháy túi (Bankrupt) từ trước!")
@@ -231,11 +259,130 @@ func check_early_win() -> bool:
 		print("\n=> TẤT CẢ ĐÃ FOLD! NGƯỜI CHƠI [", last_standing_player.id, "] THẮNG BẰNG BLUFF!")
 		
 		# Trả toàn bộ tiền Pot cho thằng chày cối này
-		last_standing_player.points += main_pot
-		main_pot = 0
+		last_standing_player.points += get_total_pot()
 		
 		# (Tùy chọn) Chuyển thẳng sang State END_ROUND hoặc dọn bàn chơi ván mới
 		# change_state(GameState.END_ROUND)
 		return true # Báo hiệu là ván đấu đã kết thúc sớm
 		
 	return false # Báo hiệu ván đấu vẫn tiếp tục
+func build_pots():
+	pots.clear()
+	
+	# 1. Thu thập tất cả các mốc tiền đã cược (loại bỏ trùng lặp và số 0)
+	var thresholds = []
+	for p in players:
+		if p.total_invested > 0 and not thresholds.has(p.total_invested):
+			thresholds.append(p.total_invested)
+			
+	# Sắp xếp các mốc tiền từ bé đến lớn (Ví dụ: [100, 3000])
+	thresholds.sort()
+	
+	var previous_threshold = 0
+	
+	# 2. Tạo nồi cho từng mốc
+	for t in thresholds:
+		var current_pot = {"amount": 0, "eligible": []}
+		var diff = t - previous_threshold
+		
+		# Vơ tiền của tất cả mọi người (Kể cả mấy thằng đã FOLD) vào nồi này
+		for p in players:
+			if p.total_invested >= t:
+				current_pot["amount"] += diff
+			elif p.total_invested > previous_threshold:
+				current_pot["amount"] += p.total_invested - previous_threshold
+				
+		# Xác định ai có quyền đọ bài tranh cái nồi này 
+		# (Chỉ những thằng chưa FOLD và cược đủ tiền >= mốc t)
+		for p in players:
+			if not p.is_folded and p.total_invested >= t:
+				current_pot["eligible"].append(p)
+				
+		# Nếu nồi này có tiền, nhét nó vào danh sách Pots
+		if current_pot["amount"] > 0:
+			pots.append(current_pot)
+			
+		previous_threshold = t
+func find_winner():
+	print("\n=== KẾT QUẢ ĐỌ BÀI ===")
+	build_pots()
+	
+	# Chấm điểm bài
+	for p in players:
+		if not p.is_folded:
+			var full_hand = p.hand + community_cards
+			var eval_result = hand_evaluator.evaluate_hand(full_hand)
+			p.hand_type = eval_result["type"]
+			p.power_score = eval_result["score"]
+			p.hand_detail = eval_result["detail"]
+			print("- Người chơi [", p.id, "] cầm: ", p.hand_type, " ", p.hand_detail)
+
+	# Quét từng Nồi để trả tiền và Kích Phép
+	var pot_index = 1
+	for pot in pots:
+		print("\n>> Đang xét Nồi ", pot_index, " (", pot["amount"], " điểm):")
+		pot_index += 1
+		
+		var eligible_players = pot["eligible"]
+		if eligible_players.is_empty() or pot["amount"] == 0:
+			continue
+			
+		var best_score = -1
+		for p in eligible_players:
+			if p.power_score > best_score:
+				best_score = p.power_score
+				
+		var winners = []
+		for p in eligible_players:
+			if p.power_score == best_score:
+				winners.append(p)
+				
+		# Trả tiền cho người thắng
+		var split_amount = pot["amount"] / winners.size()
+		for w in winners:
+			w.points += split_amount
+			print("   -> Người chơi [", w.id, "] húp ", split_amount, " điểm từ Nồi này!")
+			
+		# KÍCH HOẠT POKER MAGIC ĐỘC QUYỀN TRONG POT NÀY
+		if winners.size() == 1:
+			var sole_winner = winners[0]
+			print("=> NHÀ VÔ ĐỊCH ĐỘC TÔN LÀ NGƯỜI CHƠI [", sole_winner.id, "]")
+			trigger_winner_effect(sole_winner.id) # Nổ Effect!
+		else:
+			print("=> HÒA (SPLIT POT)! Luật POKER MAGIC: Hủy toàn bộ Effect do không có người thắng duy nhất.")
+func trigger_winner_effect(winner_id: int):
+	var winner = players[winner_id - 1]
+	var winning_hand_type = winner.hand_type
+	var full_hand = winner.hand + community_cards
+	
+	match winning_hand_type:
+		"FOUR_OF_A_KIND":
+			if hand_evaluator.check_four_of_a_kind(full_hand, 4):
+				print("!!! KÍCH HOẠT TỨ TỬ 4444 !!!")
+				print("- Hủy toàn bộ tiền trong Pot. Trừ 600 điểm toàn bàn!")
+				for p in players:
+					p.points -= 600
+					if p.id != winner_id:
+						p.is_silenced_next_round = true
+			elif hand_evaluator.check_four_of_a_kind(full_hand, 9):
+				print("!!! KÍCH HOẠT TỨ QUÝ 9999 !!!")
+				print("- Ván đấu kết thúc HÒA. Trả lại tiền cược, cộng 500đ cho mọi người.")
+				for p in players:
+					p.points += 500
+					if p.id == winner_id:
+						p.points += 750
+			else:
+				print("Kích hoạt Tứ Quý! Lấy 500 điểm từ người chơi khác.")
+				
+		"THREE_OF_A_KIND":
+			if hand_evaluator.check_three_of_a_kind(full_hand, 6):
+				print("!!! 666 SATAN KÍCH HOẠT: Kéo điểm mọi người về 1000!")
+				for p in players:
+					if not p.is_bankrupt:
+						p.points = 1000
+			elif hand_evaluator.check_three_of_a_kind(full_hand, 9):
+				print("!!! 999 KÍCH HOẠT: Hồi sinh chủ nhân về 10000 điểm!")
+				winner.points = 10000
+			else:
+				print("Kích hoạt Sám cô! Giảm 1/2 ván Cooldown cho 3 người.")
+		# Các hạng bài khác sẽ được bổ sung logic dần...
