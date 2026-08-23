@@ -14,3 +14,12 @@ script = ExtResource("2_legbf")
 
 [node name="HandEvaluator" type="Node" parent="." unique_id=1791936889]
 script = ExtResource("3_s5vlf")
+
+[node name="UI" type="CanvasLayer" parent="." unique_id=425883665]
+
+[node name="HBoxContainer" type="HBoxContainer" parent="UI" unique_id=1064034850]
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="Button" type="Button" parent="UI/HBoxContainer" unique_id=164510116]
+layout_mode = 2

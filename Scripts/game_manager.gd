@@ -239,3 +239,28 @@ func check_early_win() -> bool:
 		return true # Báo hiệu là ván đấu đã kết thúc sớm
 		
 	return false # Báo hiệu ván đấu vẫn tiếp tục
+	
+	
+	
+	
+	
+	
+
+# UI (GIAO DIỆN NÚT BẤM CỦA NGƯỜI CHƠI)
+func _on_btn_fold_pressed():
+	process_player_action(1, "FOLD")
+	next_turn()
+
+func _on_btn_check_pressed():
+	process_player_action(1, "CHECK")
+	next_turn()
+
+func _on_btn_call_pressed():
+	var p = players[0] # Lấy dữ liệu của ông (ID 1)
+	var amount_to_call = highest_bet - p.round_bet
+	process_player_action(1, "CALL", amount_to_call)
+	next_turn()
+
+func _on_btn_raise_pressed(raise_amount: int):
+	process_player_action(1, "RAISE", raise_amount)
+	next_turn()

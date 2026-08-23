@@ -9,7 +9,7 @@ func evaluate_showdown():
 	
 	if winners.size() == 1:
 		var sole_winner_id = winners[0]
-		print("\n=> NHÀ VÔ ĐỊCH ĐỘC TÔN LÀ NGƯỜI CHƠI [", sole_winner_id, "]")
+		print("\nWinner is  [", sole_winner_id, "]")
 		
 		# Chỉ nổ Effect khi có ĐÚNG 1 VUA
 		trigger_winner_effect(sole_winner_id)
@@ -18,8 +18,8 @@ func evaluate_showdown():
 			distribute_pot(winners)
 			
 	elif winners.size() > 1:
-		print("\n=> HÒA (SPLIT POT)! Có ", winners.size(), " người chơi cùng hạng nhất: ", winners)
-		print("- Luật POKER MAGIC: Hủy toàn bộ Effect do không có người thắng duy nhất.")
+		print("\n=> HÒA (SPLIT POT)! Có ", winners.size(), " người chơi đồng hạng bài : ", winners)
+		print("Execute Effect")
 		
 		if is_pot_active(): 
 			distribute_pot(winners)
@@ -70,7 +70,7 @@ func find_winner() -> Array:
 	var best_score = -1
 	var winners = []
 	
-	print("\n--- PHÂN TÍCH TAY BÀI ---")
+	print("\n Lật Bài ")
 	for p in game_manager.players:
 		if p.is_folded or p.is_bankrupt:
 			continue
