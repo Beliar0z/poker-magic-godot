@@ -1,0 +1,16 @@
+[gd_scene format=3 uid="uid://bxjr2tgo2o46p"]
+
+[ext_resource type="Script" uid="uid://cbm7g76qrw46c" path="res://Scripts/deck_manager.gd" id="1_pxj3o"]
+[ext_resource type="Script" uid="uid://cg1fmmot5hfl0" path="res://Scripts/game_manager.gd" id="2_legbf"]
+[ext_resource type="Script" uid="uid://7c1j0ruv3726" path="res://Scripts/hand_evaluator.gd" id="3_s5vlf"]
+
+[node name="main" type="Node2D" unique_id=1707266077]
+
+[node name="DeckManager" type="Node" parent="." unique_id=238276240]
+script = ExtResource("1_pxj3o")
+
+[node name="GameManager" type="Node" parent="." unique_id=1523641197]
+script = ExtResource("2_legbf")
+
+[node name="HandEvaluator" type="Node" parent="." unique_id=1791936889]
+script = ExtResource("3_s5vlf")
