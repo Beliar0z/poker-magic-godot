@@ -20,8 +20,8 @@ script = ExtResource("3_s5vlf")
 [node name="Dashboard" type="PanelContainer" parent="UI" unique_id=499071989]
 anchors_preset = -1
 anchor_left = 0.021000002
-anchor_top = 0.725
-anchor_right = 0.17100695
+anchor_top = 0.69413584
+anchor_right = 0.1736111
 anchor_bottom = 1.0
 offset_left = -24.192001
 offset_top = 178.19998
@@ -34,16 +34,80 @@ layout_mode = 2
 
 [node name="ActionGrid" type="GridContainer" parent="UI/Dashboard/MainSplit" unique_id=1237175438]
 layout_mode = 2
+size_flags_horizontal = 3
 columns = 2
 
-[node name="Button" type="Button" parent="UI/Dashboard/MainSplit/ActionGrid" unique_id=308099264]
+[node name="Call" type="Button" parent="UI/Dashboard/MainSplit/ActionGrid" unique_id=308099264]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Label" type="Label" parent="UI/Dashboard/MainSplit/ActionGrid/Call" unique_id=27998830]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 1.0
+offset_right = 27.0
+offset_bottom = 15.0
+theme_override_font_sizes/font_size = 8
+text = "Call"
+
+[node name="Raise" type="Button" parent="UI/Dashboard/MainSplit/ActionGrid" unique_id=786331046]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Label" type="Label" parent="UI/Dashboard/MainSplit/ActionGrid/Raise" unique_id=1820329165]
+layout_mode = 0
+offset_left = 3.0
+offset_top = 1.0
+offset_right = 29.0
+offset_bottom = 15.0
+theme_override_font_sizes/font_size = 8
+text = "Check"
+
+[node name="Check" type="Button" parent="UI/Dashboard/MainSplit/ActionGrid" unique_id=2128482415]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Label" type="Label" parent="UI/Dashboard/MainSplit/ActionGrid/Check" unique_id=380889896]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 1.0
+offset_right = 27.0
+offset_bottom = 15.0
+theme_override_font_sizes/font_size = 8
+text = "Raise"
+
+[node name="Fold" type="Button" parent="UI/Dashboard/MainSplit/ActionGrid" unique_id=2046190312]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Label" type="Label" parent="UI/Dashboard/MainSplit/ActionGrid/Fold" unique_id=1037823385]
+layout_mode = 0
+offset_left = 6.0
+offset_top = 1.0
+offset_right = 24.0
+offset_bottom = 13.0
+theme_override_font_sizes/font_size = 8
+text = "Fold"
+
+[node name="InfoPanel" type="VBoxContainer" parent="UI/Dashboard/MainSplit" unique_id=631749064]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 2.0
+
+[node name="Label" type="Label" parent="UI/Dashboard/MainSplit/InfoPanel" unique_id=1620272638]
+layout_mode = 2
+text = "Score"
+
+[node name="HBoxContainer" type="HBoxContainer" parent="UI/Dashboard/MainSplit/InfoPanel" unique_id=1688039415]
 layout_mode = 2
 
-[node name="Button2" type="Button" parent="UI/Dashboard/MainSplit/ActionGrid" unique_id=786331046]
+[node name="Spell 1" type="Button" parent="UI/Dashboard/MainSplit/InfoPanel/HBoxContainer" unique_id=1748322471]
 layout_mode = 2
+size_flags_horizontal = 3
 
-[node name="Button3" type="Button" parent="UI/Dashboard/MainSplit/ActionGrid" unique_id=2128482415]
+[node name="Spell 2" type="Button" parent="UI/Dashboard/MainSplit/InfoPanel/HBoxContainer" unique_id=1159992480]
 layout_mode = 2
-
-[node name="Button4" type="Button" parent="UI/Dashboard/MainSplit/ActionGrid" unique_id=2046190312]
-layout_mode = 2
+size_flags_horizontal = 3
