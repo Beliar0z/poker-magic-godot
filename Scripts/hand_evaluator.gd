@@ -125,3 +125,20 @@ func get_rank_name(rank: int) -> String:
 		12: return "Q"
 		11: return "J"
 		_: return str(rank)
+func is_suit_red(suit:String) -> bool:
+	return suit ==  "HEARTS" or suit == "DIAMONDS"
+func is_flush_red(hand: Array) ->bool :
+	return is_suit_red(hand[0].suit)
+func is_pair_same_color(pair_val: int , hand: Array) -> bool:
+	var pair_cards = []
+	for card in hand :
+		if card.value == pair_val:
+			pair_cards.append(card)
+			if pair_cards.size() == 2 :
+				break 
+	if pair_cards.size() == 2:
+		var color1 = is_suit_red(pair_cards[0].suit)
+		var color2 = is_suit_red(pair_cards[1].suit)
+		return color1 == color2
+	
+	return false 

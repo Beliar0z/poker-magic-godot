@@ -23,7 +23,7 @@ var current_turn_index: int = 0
 # Biến móc nối trực tiếp đến Node DeckManager để mượn hàm rút bài
 @onready var deck_manager = $"../DeckManager"
 @onready var hand_evaluator = $"../HandEvaluator"
-
+@onready var UIManager = $"../UIManager"
 
 func _ready():
 	setup_players(4)
@@ -374,6 +374,38 @@ func trigger_winner_effect(winner_id: int):
 	var full_hand = winner.hand + community_cards
 	
 	match winning_hand_type:
+		"ROYAL FLUSH ":
+			winner.points += 4000
+			for p in players:
+				if p != winner:
+					p.points -= int(p.balance * 0.35)
+		"STRAIGHT_FLUSH":
+			var is_red = hand_evaluator.is_flush_red(full_hand)
+			
+			if is_red:
+				print("Red Straight Flush : Heal 1500 points, free Ante Fee next round ")
+				winner.points += 1500
+				winner.free_ante_fee_fold_charges = 3 
+			else :
+				print("Black Straight Flush: Choose 2 player to -1000 points,1 Free Spell Cast ")
+				UIManager.show_target_selection(2,winner_id)
+				var targets = await UIManager.player_selected 
+				for t in targets:
+					t.points -= 1000
+					print("-1000 player ",t.id)
+				UIManager.show_spell_selection(winner_id)
+				var chosen_spell = await UIManager.spell_selected
+				
+				# Check xem phép nó chọn có đang bị cooldown không
+				if chosen_spell.current_cooldown > 0:
+					chosen_spell.current_cooldown = 0
+					print("- Đã hồi chiêu ngay lập tức cho phép: ", chosen_spell.name)
+				else:
+					# Nếu phép đang không bị CD -> Gắn bùa "Free Cooldown" cho lần dùng tiếp theo
+					chosen_spell.has_instant_cooldown_buff = true
+					print("- Phép ", chosen_spell.name, " sẽ được hồi ngay sau lần dùng tới!")
+				
+		
 		"FOUR_OF_A_KIND":
 			if hand_evaluator.check_four_of_a_kind(full_hand, 4):
 				print("!!! KÍCH HOẠT TỨ TỬ 4444 !!!")
@@ -382,15 +414,30 @@ func trigger_winner_effect(winner_id: int):
 					p.points -= 600
 					if p.id != winner_id:
 						p.is_silenced_next_round = true
+			elif hand_evaluator.check_four_of_a_kind(full_hand,6):
+				print(" Tứ quý 6666 ")
+				winner.add_shield(1)
 			elif hand_evaluator.check_four_of_a_kind(full_hand, 9):
 				print("!!! KÍCH HOẠT TỨ QUÝ 9999 !!!")
 				print("- Ván đấu kết thúc HÒA. Trả lại tiền cược, cộng 500đ cho mọi người.")
 				for p in players:
-					p.points += 500
+					p.points += 1000
 					if p.id == winner_id:
 						p.points += 750
 			else:
 				print("Kích hoạt Tứ Quý! Lấy 500 điểm từ người chơi khác.")
+		"FULL HOUSE":
+			print(">>> Kích hoạt FULL HOUSE: Kết hợp effect của Sám cô và 2 Đôi[cite: 1]")
+			
+			# 1. Chạy effect của phần Sám cô (giảm 1/2 cooldown cho 3 người)
+			var targets = get_random_players(3, winner_id)
+			for t in targets:
+				
+				
+				print("- Full House (Sám cô): Giảm 1/2 CD cho ", t.id)
+				
+			var pair_val = HandEvaluator.get_pair_value_from_full_house(full_hand)
+			rule_one_pair_logic(winner, pair_val, full_hand)
 				
 		"THREE_OF_A_KIND":
 			if hand_evaluator.check_three_of_a_kind(full_hand, 6):
@@ -404,3 +451,28 @@ func trigger_winner_effect(winner_id: int):
 			else:
 				print("Kích hoạt Sám cô! Giảm 1/2 ván Cooldown cho 3 người.")
 		# Các hạng bài khác sẽ được bổ sung logic dần...
+func get_random_players(amount:int , exclude_id:int) -> Array:
+	var available_targets = []
+	for p in players:
+		if p.id != exclude_id and not p.is_bankrupt:
+			available_targets.append(p)
+	available_targets.shuffle()
+	var take_count = min(amount, available_targets.size())
+	return available_targets.slice(0,take_count)
+func rule_one_pair_logic(winner,pair_val,full_hand):
+	var bonus = 0 
+	if pair_val >= 2 and pair_val <= 8:
+		bonus += 75
+	elif pair_val >= 9 and pair_val <= 13:
+		bonus += 90 
+	elif pair_val == 14:
+		bonus += 90 
+		winner.free_ante_next_round = true
+	if HandEvaluator.is_pair_same_color(pair_val, full_hand):
+		var multiplier = pair_val
+		if pair_val == 14:
+			multiplier = 20 # lá A sẽ được tính là 20 điểm[cite: 1]
+		bonus += (multiplier * 5) # cộng thêm x * 5[cite: 1]
+		print("Pair Effect: Cards numbers * 5 =  ",multiplier)
+	winner.points += bonus
+	print("- One Pair Effect: Cộng ", bonus, " điểm cho người chiến thắng.")
