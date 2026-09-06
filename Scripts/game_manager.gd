@@ -19,7 +19,6 @@ var community_cards: Array = []
 var highest_bet: int = 0 
 var min_raise : int =ANTE_FEE
 var current_turn_index: int = 0
-
 # Biến móc nối trực tiếp đến Node DeckManager để mượn hàm rút bài
 @onready var deck_manager = $"../DeckManager"
 @onready var hand_evaluator = $"../HandEvaluator"
@@ -476,3 +475,7 @@ func rule_one_pair_logic(winner,pair_val,full_hand):
 		print("Pair Effect: Cards numbers * 5 =  ",multiplier)
 	winner.points += bonus
 	print("- One Pair Effect: Cộng ", bonus, " điểm cho người chiến thắng.")
+func _on_round_end():
+	for p in players:
+		for s in p.spells:
+			s.tick_cooldown() # Gọi hàm tick của từng phép

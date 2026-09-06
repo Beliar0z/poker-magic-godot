@@ -142,3 +142,33 @@ func is_pair_same_color(pair_val: int , hand: Array) -> bool:
 		return color1 == color2
 	
 	return false 
+# Hàm dùng chung để đếm lại số lượng các lá trong mảng 5 lá
+func _get_hand_counts(hand: Array) -> Dictionary:
+	var counts = {}
+	for card in hand:
+		var r = card.value
+		if counts.has(r):
+			counts[r] += 1
+		else:
+			counts[r] = 1
+	return counts
+
+# Lấy giá trị của cái Đôi (Dùng cho ONE_PAIR và FULL_HOUSE)
+func get_pair_value(hand: Array) -> int:
+	var counts = _get_hand_counts(hand)
+	for r in counts.keys():
+		if counts[r] == 2:
+			return r # Tìm thấy thằng nào có 2 lá thì ném ra giá trị của nó
+	return -1
+
+
+func get_two_pairs_values(hand: Array) -> Array:
+	var counts = _get_hand_counts(hand)
+	var pairs = []
+	for r in counts.keys():
+		if counts[r] == 2:
+			pairs.append(r)
+	return pairs 
+
+func get_pair_value_from_full_house(hand: Array) -> int:
+	return get_pair_value(hand)
